@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VANTAGE — Command Your Operations</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --void:#0a0707;
+    --void-2:#120c0c;
+    --panel:#181010;
+    --panel-2:#1f1414;
+    --line:#2e1c1c;
+    --blood:#7a0c14;
+    --blood-2:#b3121c;
+    --ember:#ff3b30;
+    --ember-soft:#ff6a52;
+    --bone:#f3ebe2;
+    --bone-dim:#bfb2a8;
+    --bone-faint:#8a7d75;
+    --shadow-deep: 0 40px 80px -20px rgba(0,0,0,.8);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--void);
+    color:var(--bone);
+    font-family:'Archivo',sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{background:var(--ember);color:#0a0707;}
+
+  /* ---------- scrollbar ---------- */
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--void);}
+  ::-webkit-scrollbar-thumb{background:var(--blood);border-radius:0;}
+
+  h1,h2,h3,h4{
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:.02em;
+    font-weight:400;
+    line-height:.95;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--ember-soft);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:18px;height:1px;
+    background:var(--ember);
+    display:inline-block;
+  }
+
+  .wrap{
+    max-width:1280px;
+    margin:0 auto;
+    padding:0 48px;
+  }
+
+  /* ============ BACKDROP TEXTURE ============ */
+  .grain{
+    position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .glow-field{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(700px 500px at 18% -5%, rgba(179,18,28,.35), transparent 60%),
+      radial-gradient(900px 600px at 85% 15%, rgba(122,12,20,.25), transparent 60%),
+      radial-gradient(1200px 800px at 50% 110%, rgba(80,8,12,.3), transparent 60%);
+  }
+
+  /* ============ NAV ============ */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    padding:22px 0;
+    background:linear-gradient(180deg, rgba(10,7,7,.92), rgba(10,7,7,0));
+    backdrop-filter:blur(6px);
+    transition:background .3s ease, border-color .3s ease, padding .3s ease;
+    border-bottom:1px solid transparent;
+  }
+  nav.scrolled{
+    background:rgba(10,7,7,.85);
+    border-bottom:1px solid var(--line);
+    padding:14px 0;
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between;}
+  .logo{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:26px;
+    letter-spacing:.08em;
+    color:var(--bone);
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo .mark{
+    width:14px;height:14px;
+    background:linear-gradient(135deg,var(--ember),var(--blood));
+    display:inline-block;
+    transform:rotate(45deg);
+    box-shadow:0 0 18px rgba(255,59,48,.7);
+  }
+  .nav-links{display:flex; gap:36px; align-items:center;}
+  .nav-links a{
+    color:var(--bone-dim);
+    text-decoration:none;
+    font-size:14px;
+    font-weight:500;
+    transition:color .2s;
+  }
+  .nav-links a:hover{color:var(--bone);}
+  .nav-cta{
+    padding:11px 24px;
+    background:var(--bone);
+    color:var(--void);
+    font-size:13px;
+    font-weight:700;
+    text-decoration:none;
+    letter-spacing:.02em;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+  }
+  .nav-cta:hover{
+    transform:translateY(-2px);
+    box-shadow:0 12px 24px -8px rgba(255,59,48,.5);
+    background:var(--ember);
+    color:#fff;
+  }
+
+  /* ============ HERO ============ */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    padding-top:140px;
+    padding-bottom:80px;
+    perspective:1600px;
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:40px;
+    align-items:center;
+    width:100%;
+    position:relative;
+    z-index:2;
+  }
+  .hero-eyebrow{margin-bottom:26px; opacity:0; animation:riseIn .9s .1s forwards;}
+  .hero h1{
+    font-size:clamp(52px,6.4vw,92px);
+    color:var(--bone);
+    opacity:0; animation:riseIn .9s .25s forwards;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,var(--ember) 10%,var(--blood-2) 60%,var(--ember-soft) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .hero p.lead{
+    margin-top:26px;
+    max-width:520px;
+    font-size:18px;
+    line-height:1.65;
+    color:var(--bone-dim);
+    opacity:0; animation:riseIn .9s .4s forwards;
+  }
+  .hero-actions{
+    margin-top:40px;
+    display:flex;
+    gap:16px;
+    align-items:center;
+    opacity:0; animation:riseIn .9s .55s forwards;
+  }
+  .btn-primary{
+    position:relative;
+    padding:17px 32px;
+    background:linear-gradient(135deg,var(--ember) 0%, var(--blood-2) 100%);
+    color:#fff;
+    text-decoration:none;
+    font-weight:700;
+    font-size:14.5px;
+    letter-spacing:.01em;
+    border:none;
+    cursor:pointer;
+    transition:transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease;
+    box-shadow:0 16px 32px -12px rgba(179,18,28,.6);
+  }
+  .btn-primary:hover{
+    transform:translateY(-3px) scale(1.02);
+    box-shadow:0 24px 44px -12px rgba(255,59,48,.7);
+  }
+  .btn-ghost{
+    padding:17px 28px;
+    background:transparent;
+    color:var(--bone);
+    text-decoration:none;
+    font-weight:600;
+    font-size:14.5px;
+    border:1px solid var(--line);
+    transition:border-color .25s, background .25s, transform .25s;
+  }
+  .btn-ghost:hover{
+    border-color:var(--ember);
+    background:rgba(255,59,48,.06);
+    transform:translateY(-3px);
+  }
+  .hero-meta{
+    margin-top:48px;
+    display:flex; gap:34px;
+    opacity:0; animation:riseIn .9s .7s forwards;
+  }
+  .hero-meta div{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--bone-faint);}
+  .hero-meta strong{display:block; color:var(--bone); font-family:'Bebas Neue'; font-size:30px; letter-spacing:.03em;}
+
+  @keyframes riseIn{
+    from{opacity:0; transform:translateY(28px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---- 3D console stack ---- */
+  .console-stage{
+    position:relative;
+    height:560px;
+    transform-style:preserve-3d;
+    opacity:0;
+    animation:riseIn 1.1s .4s forwards;
+  }
+  .console{
+    position:absolute;
+    inset:0;
+    margin:auto;
+    width:420px;
+    max-width:90%;
+    height:480px;
+    transform-style:preserve-3d;
+    transition:transform .15s ease-out;
+    transform:rotateX(8deg) rotateY(-18deg) rotateZ(1deg);
+  }
+  .panel{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(155deg, var(--panel-2) 0%, var(--void-2) 100%);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow-deep);
+    backface-visibility:hidden;
+  }
+  .panel::before{
+    content:'';
+    position:absolute; inset:0;
+    background:linear-gradient(135deg, rgba(255,59,48,.12), transparent 50%);
+    pointer-events:none;
+  }
+  .panel-front{
+    padding:30px;
+    display:flex; flex-direction:column; gap:18px;
+    transform:translateZ(28px);
+  }
+  .p-row{display:flex; align-items:center; justify-content:space-between;}
+  .p-dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .p-title{font-family:'JetBrains Mono'; font-size:11px; letter-spacing:.15em; color:var(--bone-faint); text-transform:uppercase;}
+  .p-bignum{font-family:'Bebas Neue'; font-size:64px; color:var(--bone); letter-spacing:.02em;}
+  .p-bignum span{color:var(--ember);}
+  .p-bars{display:flex; align-items:flex-end; gap:6px; height:90px; margin-top:8px;}
+  .p-bars i{
+    flex:1;
+    background:linear-gradient(180deg, var(--ember), var(--blood));
+    opacity:.85;
+    border-radius:2px 2px 0 0;
+    animation:barPulse 3.4s ease-in-out infinite;
+  }
+  .p-bars i:nth-child(1){height:40%; animation-delay:0s;}
+  .p-bars i:nth-child(2){height:65%; animation-delay:.2s;}
+  .p-bars i:nth-child(3){height:88%; animation-delay:.4s;}
+  .p-bars i:nth-child(4){height:52%; animation-delay:.6s;}
+  .p-bars i:nth-child(5){height:74%; animation-delay:.8s;}
+  .p-bars i:nth-child(6){height:60%; animation-delay:1s;}
+  .p-bars i:nth-child(7){height:95%; animation-delay:1.2s;}
+  .p-bars i:nth-child(8){height:46%; animation-delay:1.4s;}
+  @keyframes barPulse{
+    0%,100%{transform:scaleY(1);}
+    50%{transform:scaleY(1.12);}
+  }
+  .p-line{height:1px; background:var(--line); width:100%;}
+  .p-tags{display:flex; gap:8px; flex-wrap:wrap;}
+  .p-tag{
+    font-family:'JetBrains Mono'; font-size:10px; color:var(--bone-dim);
+    border:1px solid var(--line); padding:5px 9px;
+  }
+
+  .panel-side-r{
+    width:28px;
+    height:480px;
+    right:-28px;
+    left:auto;
+    background:linear-gradient(180deg,var(--blood-2),var(--void-2));
+    transform:rotateY(90deg) translateZ(14px);
+  }
+  .panel-side-b{
+    width:420px; max-width:90%;
+    height:28px;
+    top:auto; bottom:-28px;
+    background:linear-gradient(90deg,var(--blood),var(--void-2));
+    transform:rotateX(-90deg) translateZ(14px);
+  }
+
+  .float-card{
+    position:absolute;
+    padding:14px 18px;
+    background:rgba(20,12,12,.85);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    box-shadow:0 20px 40px -10px rgba(0,0,0,.7);
+    font-family:'JetBrains Mono'; font-size:12px;
+    display:flex; align-items:center; gap:10px;
+    transform-style:preserve-3d;
+  }
+  .float-card.f1{
+    top:8%; left:-12%;
+    transform:translateZ(70px) rotateY(-12deg);
+    animation:floatY 5s ease-in-out infinite;
+  }
+  .float-card.f2{
+    bottom:10%; right:-14%;
+    transform:translateZ(80px) rotateY(10deg);
+    animation:floatY 6s ease-in-out infinite 1s;
+  }
+  @keyframes floatY{
+    0%,100%{margin-top:0;}
+    50%{margin-top:-14px;}
+  }
+  .pulse-dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--ember);
+    box-shadow:0 0 0 0 rgba(255,59,48,.7);
+    animation:pulse 1.8s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(255,59,48,.55);}
+    70%{box-shadow:0 0 0 10px rgba(255,59,48,0);}
+    100%{box-shadow:0 0 0 0 rgba(255,59,48,0);}
+  }
+
+  /* ============ LOGO BAR ============ */
+  .logobar{
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    padding:36px 0;
+    position:relative; z-index:2;
+  }
+  .logobar .wrap{
+    display:flex; align-items:center; justify-content:space-between; gap:40px;
+    flex-wrap:wrap;
+  }
+  .logobar span{
+    font-family:'Bebas Neue'; font-size:24px; letter-spacing:.06em;
+    color:var(--bone-faint);
+    opacity:.6;
+    transition:opacity .3s, color .3s;
+  }
+  .logobar span:hover{opacity:1; color:var(--bone);}
+
+  /* ============ SECTION SHARED ============ */
+  section{position:relative; z-index:2; padding:140px 0;}
+  .sec-head{max-width:640px; margin-bottom:72px;}
+  .sec-head h2{font-size:clamp(36px,4.2vw,56px); margin-top:18px; color:var(--bone);}
+  .sec-head p{margin-top:20px; color:var(--bone-dim); font-size:16.5px; line-height:1.7;}
+
+  .reveal{
+    opacity:0;
+    transform:translateY(50px) rotateX(8deg);
+    transform-origin:top center;
+    transition:opacity .9s cubic-bezier(.16,.84,.32,1), transform .9s cubic-bezier(.16,.84,.32,1);
+  }
+  .reveal.in{opacity:1; transform:translateY(0) rotateX(0);}
+
+  /* ============ FEATURES ============ */
+  .feature-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  .feature{
+    background:var(--void-2);
+    padding:44px 36px;
+    transition:background .35s ease, transform .35s ease;
+    perspective:1000px;
+  }
+  .feature:hover{background:var(--panel);}
+  .feature .ficon{
+    width:46px;height:46px;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:28px;
+    position:relative;
+    transition:transform .4s ease, border-color .4s ease;
+  }
+  .feature:hover .ficon{
+    transform:rotateY(180deg);
+    border-color:var(--ember);
+  }
+  .ficon svg{width:20px;height:20px; stroke:var(--ember-soft);}
+  .feature h3{
+    font-family:'Archivo'; font-weight:700; font-size:19px; color:var(--bone);
+    letter-spacing:0; line-height:1.3; margin-bottom:12px;
+  }
+  .feature p{color:var(--bone-dim); font-size:14.5px; line-height:1.7;}
+  .feature .fnum{
+    font-family:'JetBrains Mono'; font-size:11px; color:var(--bone-faint);
+    margin-bottom:14px; display:block;
+  }
+
+  /* ============ SHOWCASE / VAULT PANEL ============ */
+  .vault{
+    background:var(--void-2);
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    overflow:hidden;
+  }
+  .vault-grid{
+    display:grid;
+    grid-template-columns:.85fr 1.15fr;
+    gap:80px;
+    align-items:center;
+  }
+  .vault-visual{
+    position:relative;
+    height:460px;
+    perspective:1400px;
+  }
+  .vault-door{
+    position:absolute; inset:0;
+    transform-style:preserve-3d;
+  }
+  .vlayer{
+    position:absolute; inset:0;
+    border:1px solid var(--line);
+    background:linear-gradient(160deg, var(--panel) 0%, var(--void) 100%);
+    box-shadow:var(--shadow-deep);
+  }
+  .vlayer.l1{transform:translateZ(0px) scale(1);}
+  .vlayer.l2{transform:translateZ(-50px) scale(.92); opacity:.7;}
+  .vlayer.l3{transform:translateZ(-100px) scale(.84); opacity:.4;}
+  .vault-visual.in .vlayer.l1{animation:doorOpen 1.4s .1s cubic-bezier(.22,1,.36,1) both;}
+  .vault-visual.in .vlayer.l2{animation:doorOpen 1.4s .25s cubic-bezier(.22,1,.36,1) both;}
+  .vault-visual.in .vlayer.l3{animation:doorOpen 1.4s .4s cubic-bezier(.22,1,.36,1) both;}
+  @keyframes doorOpen{
+    from{transform:translateZ(var(--z,0)) rotateY(-70deg); opacity:0;}
+    to{transform:translateZ(var(--z,0)) rotateY(0deg); opacity:1;}
+  }
+  .vlayer.l1{--z:0px;}
+  .vlayer.l2{--z:-50px;}
+  .vlayer.l3{--z:-100px;}
+
+  .vcenter{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    transform:translateZ(40px);
+  }
+  .vring{
+    width:140px; height:140px; border-radius:50%;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .vring::before{
+    content:'';
+    position:absolute; inset:-1px;
+    border-radius:50%;
+    border:1px solid transparent;
+    border-top-color:var(--ember);
+    border-right-color:var(--ember);
+    animation:spin 5s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .vring .vnum{font-family:'Bebas Neue'; font-size:44px; color:var(--bone);}
+  .vcenter small{font-family:'JetBrains Mono'; font-size:11px; letter-spacing:.2em; color:var(--bone-faint); text-transform:uppercase;}
+
+  .vault-copy ul{list-style:none; margin-top:32px; display:flex; flex-direction:column; gap:22px;}
+  .vault-copy li{display:flex; gap:18px; align-items:flex-start;}
+  .vcheck{
+    flex-shrink:0; width:26px;height:26px;
+    border:1px solid var(--ember);
+    display:flex; align-items:center; justify-content:center;
+    margin-top:2px;
+  }
+  .vcheck svg{width:13px;height:13px; stroke:var(--ember-soft);}
+  .vault-copy li h4{font-family:'Archivo'; font-size:16.5px; font-weight:700; color:var(--bone); margin-bottom:6px;}
+  .vault-copy li p{color:var(--bone-dim); font-size:14.5px; line-height:1.65;}
+
+  /* ============ STATS STRIP ============ */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    border:1px solid var(--line);
+  }
+  .stat{
+    padding:48px 32px;
+    border-right:1px solid var(--line);
+    text-align:left;
+  }
+  .stat:last-child{border-right:none;}
+  .stat strong{
+    display:block;
+    font-family:'Bebas Neue'; font-size:56px; color:var(--bone); letter-spacing:.02em;
+  }
+  .stat strong em{font-style:normal; color:var(--ember-soft);}
+  .stat span{font-family:'JetBrains Mono'; font-size:12px; color:var(--bone-faint); letter-spacing:.05em;}
+
+  /* ============ PRICING ============ */
+  .price-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:24px;
+    perspective:1800px;
+  }
+  .price-card{
+    background:var(--void-2);
+    border:1px solid var(--line);
+    padding:42px 34px;
+    display:flex; flex-direction:column;
+    transition:transform .5s cubic-bezier(.22,1,.36,1), border-color .4s, box-shadow .5s;
+    transform-style:preserve-3d;
+  }
+  .price-card:hover{
+    transform:translateY(-10px) rotateX(4deg);
+    border-color:var(--ember);
+    box-shadow:0 30px 60px -16px rgba(255,59,48,.25);
+  }
+  .price-card.feat{
+    background:linear-gradient(165deg, var(--panel-2), var(--void-2));
+    border-color:var(--blood-2);
+    position:relative;
+  }
+  .price-card.feat::after{
+    content:'MOST DEPLOYED';
+    position:absolute; top:0; right:0;
+    font-family:'JetBrains Mono'; font-size:10px; letter-spacing:.12em;
+    background:var(--ember); color:#fff;
+    padding:7px 12px;
+  }
+  .ptier{font-family:'JetBrains Mono'; font-size:12px; letter-spacing:.15em; text-transform:uppercase; color:var(--bone-faint);}
+  .pprice{font-family:'Bebas Neue'; font-size:58px; color:var(--bone); margin:16px 0 4px;}
+  .pprice span{font-family:'Archivo'; font-size:15px; color:var(--bone-faint); font-weight:500;}
+  .pdesc{color:var(--bone-dim); font-size:14px; margin-bottom:28px;}
+  .pfeat{list-style:none; display:flex; flex-direction:column; gap:14px; margin-bottom:32px; flex-grow:1;}
+  .pfeat li{display:flex; gap:10px; align-items:center; font-size:14px; color:var(--bone-dim);}
+  .pfeat li svg{width:14px;height:14px; stroke:var(--ember-soft); flex-shrink:0;}
+  .pbtn{
+    padding:15px; text-align:center; text-decoration:none;
+    border:1px solid var(--line); color:var(--bone); font-weight:700; font-size:14px;
+    transition:all .3s;
+  }
+  .price-card.feat .pbtn{background:linear-gradient(135deg,var(--ember),var(--blood-2)); border:none; color:#fff;}
+  .pbtn:hover{border-color:var(--ember); background:rgba(255,59,48,.08);}
+  .price-card.feat .pbtn:hover{filter:brightness(1.15);}
+
+  /* ============ TESTIMONIAL ============ */
+  .testi{
+    background:var(--void-2);
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .testi-card{
+    max-width:840px; margin:0 auto; text-align:center;
+  }
+  .testi-card .quote-mark{
+    font-family:'Bebas Neue'; font-size:120px; color:var(--blood-2); line-height:1; opacity:.5;
+  }
+  .testi-card p{
+    font-size:clamp(22px,2.6vw,32px); line-height:1.5; color:var(--bone); font-family:'Archivo'; font-weight:500;
+    margin-top:-30px;
+  }
+  .testi-author{margin-top:36px; display:flex; align-items:center; justify-content:center; gap:14px;}
+  .testi-avatar{
+    width:46px;height:46px; border-radius:50%;
+    background:linear-gradient(135deg,var(--ember),var(--blood));
+  }
+  .testi-author div{text-align:left;}
+  .testi-author strong{display:block; font-size:14.5px; color:var(--bone);}
+  .testi-author span{font-size:13px; color:var(--bone-faint);}
+
+  /* ============ CTA BAND ============ */
+  .cta-band{
+    position:relative;
+    text-align:center;
+    padding:160px 0;
+    overflow:hidden;
+  }
+  .cta-band::before{
+    content:'';
+    position:absolute; inset:0;
+    background:
+      radial-gradient(600px 400px at 50% 0%, rgba(255,59,48,.25), transparent 70%);
+  }
+  .cta-band h2{
+    font-size:clamp(40px,6vw,80px);
+    position:relative; z-index:2;
+  }
+  .cta-band p{
+    color:var(--bone-dim); margin-top:20px; font-size:17px; position:relative; z-index:2;
+  }
+  .cta-band .hero-actions{justify-content:center; margin-top:42px; position:relative; z-index:2; opacity:1; animation:none;}
+
+  /* ============ FOOTER ============ */
+  footer{
+    border-top:1px solid var(--line);
+    padding:64px 0 36px;
+    position:relative; z-index:2;
+  }
+  .foot-grid{
+    display:grid;
+    grid-template-columns:1.4fr repeat(3,1fr);
+    gap:40px;
+    padding-bottom:48px;
+  }
+  .foot-grid h4{
+    font-family:'JetBrains Mono'; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--bone-faint);
+    margin-bottom:20px; font-weight:500;
+  }
+  .foot-grid ul{list-style:none; display:flex; flex-direction:column; gap:12px;}
+  .foot-grid a{color:var(--bone-dim); text-decoration:none; font-size:14px; transition:color .2s;}
+  .foot-grid a:hover{color:var(--ember-soft);}
+  .foot-bottom{
+    border-top:1px solid var(--line);
+    padding-top:28px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'JetBrains Mono'; font-size:12px; color:var(--bone-faint);
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:980px){
+    .wrap{padding:0 24px;}
+    .hero-grid{grid-template-columns:1fr; text-align:left;}
+    .console-stage{height:420px; margin-top:40px;}
+    .nav-links{display:none;}
+    .feature-grid{grid-template-columns:1fr;}
+    .vault-grid{grid-template-columns:1fr; gap:50px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .stat{border-bottom:1px solid var(--line);}
+    .price-grid{grid-template-columns:1fr;}
+    .foot-grid{grid-template-columns:1fr 1fr; gap:32px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;}
+  }
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--ember); outline-offset:3px;}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="glow-field"></div>
+
+<nav id="nav">
+  <div class="wrap">
+    <div class="logo"><span class="mark"></span>VANTAGE</div>
+    <div class="nav-links">
+      <a href="#features">Platform</a>
+      <a href="#vault">Security</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#testimonial">Customers</a>
+    </div>
+    <a href="#pricing" class="nav-cta">Request Access</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow hero-eyebrow">OPERATIONAL INTELLIGENCE PLATFORM</div>
+      <h1>Command every<br>system from <em>one<br>red line</em>.</h1>
+      <p class="lead">Vantage unifies infrastructure monitoring, incident response, and revenue analytics into a single command surface — built for teams who can't afford to look away.</p>
+      <div class="hero-actions">
+        <a href="#pricing" class="btn-primary">Start Free Trial</a>
+        <a href="#features" class="btn-ghost">See the Platform →</a>
+      </div>
+      <div class="hero-meta">
+        <div><strong>140+</strong>Countries deployed</div>
+        <div><strong>99.99%</strong>Uptime SLA</div>
+        <div><strong>4.2M</strong>Events / sec</div>
+      </div>
+    </div>
+
+    <div class="console-stage" id="stage">
+      <div class="console" id="console3d">
+        <div class="panel panel-front">
+          <div class="p-row">
+            <span class="p-title">System Status</span>
+            <span class="p-dot" style="background:var(--ember); box-shadow:0 0 10px var(--ember);"></span>
+          </div>
+          <div>
+            <div class="p-bignum">98.<span>2</span>%</div>
+            <div class="p-title" style="margin-top:-6px;">Global throughput</div>
+          </div>
+          <div class="p-bars">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="p-line"></div>
+          <div class="p-tags">
+            <span class="p-tag">EU-WEST</span>
+            <span class="p-tag">US-EAST</span>
+            <span class="p-tag">AP-SOUTH</span>
+            <span class="p-tag">+12 regions</span>
+          </div>
+        </div>
+        <div class="panel panel-side-r"></div>
+        <div class="panel panel-side-b"></div>
+      </div>
+
+      <div class="float-card f1">
+        <span class="pulse-dot"></span> Incident resolved · 0.4s
+      </div>
+      <div class="float-card f2">
+        <span class="pulse-dot" style="background:var(--bone-faint); box-shadow:none;"></span> 312 nodes synced
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="logobar">
+  <div class="wrap">
+    <span>MERIDIAN</span>
+    <span>OBELISK&nbsp;CO</span>
+    <span>NORTHFIELD</span>
+    <span>KESTREL</span>
+    <span>IRONGATE</span>
+    <span>VESPER&nbsp;LABS</span>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">THE PLATFORM</div>
+      <h2>Built for the moment things go wrong.</h2>
+      <p>Every feature exists because a team somewhere lost a night's sleep without it. Vantage closes the gap between signal and decision.</p>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature reveal">
+        <span class="fnum">01</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div>
+        <h3>Real-time signal mapping</h3>
+        <p>Ingest millions of events per second and watch anomalies surface before they become incidents.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="fnum">02</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+        <h3>Predictive escalation</h3>
+        <p>Vantage learns your system's rhythm and pages the right person before customers notice anything.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="fnum">03</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></div>
+        <h3>Unified command grid</h3>
+        <p>One screen, every region, every service — no more switching between twelve dashboards at 3am.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="fnum">04</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></div>
+        <h3>Revenue impact scoring</h3>
+        <p>Every alert is ranked by dollars at risk, not just severity, so triage matches what the business feels.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="fnum">05</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M5 13l4 4L19 7"/></svg></div>
+        <h3>One-click postmortems</h3>
+        <p>Auto-generated timelines and root-cause drafts, ready to review the moment the fire is out.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="fnum">06</span>
+        <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>SOC 2 / ISO 27001</h3>
+        <p>Enterprise-grade compliance baked in from day one, audited twice a year by a third party.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="vault" id="vault">
+  <div class="wrap vault-grid">
+    <div class="vault-visual reveal" id="vaultVisual">
+      <div class="vault-door">
+        <div class="vlayer l3"></div>
+        <div class="vlayer l2"></div>
+        <div class="vlayer l1"></div>
+        <div class="vcenter">
+          <div class="vring"><span class="vnum">256</span></div>
+          <small>BIT ENCRYPTION</small>
+        </div>
+      </div>
+    </div>
+    <div class="vault-copy reveal">
+      <div class="eyebrow">SECURITY ARCHITECTURE</div>
+      <h2>A vault, not a dashboard.</h2>
+      <ul>
+        <li>
+          <span class="vcheck"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg></span>
+          <div>
+            <h4>Zero-knowledge data handling</h4>
+            <p>Your telemetry is encrypted client-side before it ever reaches Vantage infrastructure.</p>
+          </div>
+        </li>
+        <li>
+          <span class="vcheck"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg></span>
+          <div>
+            <h4>Regional data residency</h4>
+            <p>Choose where your data lives — EU, US, or APAC — and we never move it without consent.</p>
+          </div>
+        </li>
+        <li>
+          <span class="vcheck"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg></span>
+          <div>
+            <h4>Continuous third-party audits</h4>
+            <p>Independent penetration testing every quarter, with reports available to enterprise customers.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><strong><em>140</em>+</strong><span>COUNTRIES SERVED</span></div>
+      <div class="stat"><strong>2.8<em>B</em></strong><span>EVENTS PROCESSED DAILY</span></div>
+      <div class="stat"><strong>99.99<em>%</em></strong><span>PLATFORM UPTIME</span></div>
+      <div class="stat"><strong>&lt;90<em>s</em></strong><span>AVG. INCIDENT RESPONSE</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">PRICING</div>
+      <h2>Scaled for every stage.</h2>
+      <p>Start free, upgrade when the stakes get higher. No hidden infrastructure fees, ever.</p>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-card reveal">
+        <span class="ptier">Starter</span>
+        <div class="pprice">$0<span>/month</span></div>
+        <p class="pdesc">For small teams getting their first real-time signal online.</p>
+        <ul class="pfeat">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 3 services</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 7-day data retention</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Community support</li>
+        </ul>
+        <a href="#" class="pbtn">Get Started</a>
+      </div>
+      <div class="price-card feat reveal">
+        <span class="ptier">Operator</span>
+        <div class="pprice">$149<span>/month</span></div>
+        <p class="pdesc">For growing teams who can't afford blind spots.</p>
+        <ul class="pfeat">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Unlimited services</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 90-day data retention</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Predictive escalation</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Priority support, 24/7</li>
+        </ul>
+        <a href="#" class="pbtn">Start Free Trial</a>
+      </div>
+      <div class="price-card reveal">
+        <span class="ptier">Enterprise</span>
+        <div class="pprice">Custom</div>
+        <p class="pdesc">For global organizations with compliance and scale needs.</p>
+        <ul class="pfeat">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Dedicated infrastructure</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Custom data residency</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Dedicated success manager</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> SOC 2 / ISO reports</li>
+        </ul>
+        <a href="#" class="pbtn">Contact Sales</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="testi" id="testimonial">
+  <div class="wrap">
+    <div class="testi-card reveal">
+      <div class="quote-mark">"</div>
+      <p>Vantage cut our mean-time-to-resolution by 64% in the first quarter. It's the only tool our on-call team actually trusts at 3am.</p>
+      <div class="testi-author">
+        <div class="testi-avatar"></div>
+        <div>
+          <strong>Renata Voss</strong>
+          <span>VP Engineering, Obelisk Co.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="wrap">
+    <h2 class="reveal">Stop reacting.<br>Start commanding.</h2>
+    <p class="reveal">Join 4,000+ teams across 140 countries running on Vantage.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn-primary">Start Free Trial</a>
+      <a href="#" class="btn-ghost">Talk to Sales →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="logo"><span class="mark"></span>VANTAGE</div>
+        <p style="color:var(--bone-faint); font-size:13.5px; margin-top:18px; max-width:280px; line-height:1.6;">Operational intelligence for teams who can't afford to look away.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Platform</a></li>
+          <li><a href="#vault">Security</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+          <li><a href="#">Security</a></li>
+          <li><a href="#">SLA</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 VANTAGE SYSTEMS, INC.</span>
+      <span>MADE FOR OPERATORS, EVERYWHERE</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // nav scroll state
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 30);
+  });
+
+  // hero console 3D mouse tilt
+  const stage = document.getElementById('stage');
+  const consoleEl = document.getElementById('console3d');
+  if (stage && consoleEl) {
+    stage.addEventListener('mousemove', (e) => {
+      const r = stage.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      consoleEl.style.transform = `rotateX(${8 - y * 16}deg) rotateY(${-18 + x * 24}deg)`;
+    });
+    stage.addEventListener('mouseleave', () => {
+      consoleEl.style.transform = 'rotateX(8deg) rotateY(-18deg) rotateZ(1deg)';
+    });
+  }
+
+  // scroll reveal
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        if (entry.target.id === 'vaultVisual') entry.target.classList.add('in');
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  const vv = document.getElementById('vaultVisual');
+  if (vv) io.observe(vv);
+</script>
+
+</body>
+</html>
